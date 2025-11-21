@@ -1,0 +1,1 @@
+export const ACTIVE_BOOKING_STATUSES = ["PENDING", "CONFIRMED"];

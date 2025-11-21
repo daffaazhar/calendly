@@ -1,0 +1,68 @@
+datasource db {
+  provider = "postgresql"          
+  url      = env("DATABASE_URL")   
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Organizer {
+  id           String             @id @default(cuid())
+  name         String
+  email        String             @unique
+  password     String             
+  timeZone     String             
+  publicSlug   String             @unique
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  settings     OrganizerSettings?
+  bookings     Booking[]
+  blackoutDates BlackoutDate[]
+}
+
+model OrganizerSettings {
+  id                     String   @id @default(cuid())
+  organizerId            String   @unique
+  organizer              Organizer @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  meetingDurationMinutes Int     
+  bufferBeforeMinutes    Int     
+  bufferAfterMinutes     Int     
+  minNoticeMinutes       Int     
+  workingHoursJson       Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model BlackoutDate {
+  id          String    @id @default(cuid())
+  organizerId String
+  organizer   Organizer @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  date        DateTime
+  reason      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@index([organizerId, date])
+}
+
+model Booking {
+  id           String         @id @default(cuid())
+  organizerId  String
+  organizer    Organizer      @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  inviteeName  String
+  inviteeEmail String
+  startTime    DateTime
+  endTime      DateTime
+  status       BookingStatus  @default(PENDING)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  @@unique([organizerId, startTime])
+  @@index([organizerId, startTime])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  FINISHED
+  CANCELLED
+}
